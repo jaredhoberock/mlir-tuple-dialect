@@ -1743,6 +1743,14 @@ LogicalResult MakeOp::inferReturnTypes(
   return success();
 }
 
+/// Each element stands in the tuple, so what `tuple.get` reads back is the
+/// element put in.
+void MakeOp::populateDependencies(
+    bufferization::RegisterDependenciesFn registerDependenciesFn) {
+  for (Value element : getElements())
+    registerDependenciesFn(element, getResult());
+}
+
 LogicalResult MakeOp::refineReturnTypes(
     MLIRContext *ctx, std::optional<Location> location, ValueRange operands,
     DictionaryAttr attrs, PropertyRef properties, RegionRange regions,

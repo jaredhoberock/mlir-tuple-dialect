@@ -6,6 +6,8 @@
 include "mlir/Interfaces/ControlFlowInterfaces.td"
 include "mlir/Interfaces/InferTypeOpInterface.td"
 include "mlir/Interfaces/SideEffectInterfaces.td"
+include "mlir/Interfaces/ViewLikeInterface.td"
+include "mlir/Dialect/Bufferization/IR/BufferViewFlowOpInterface.td"
 include "mlir/IR/OpAsmInterface.td"
 include "mlir/IR/OpBase.td"
 include "mlir/IR/SymbolInterfaces.td"
@@ -453,13 +455,18 @@ def FoldlOp : TupleOp<"foldl", [
 
 def GetOp : TupleOp<"get", [
   Pure,
-  DeclareOpInterfaceMethods<InferTypeOpInterface, ["refineReturnTypes"]>
+  DeclareOpInterfaceMethods<InferTypeOpInterface, ["refineReturnTypes"]>,
+  ViewLikeOpInterface
 ]> {
   let summary = "Extract an element from a tuple";
   let description = [{
     `tuple.get` extracts the element at the given index from the input
     `tuple`. The index must be an integer attribute, and the result type is
     the type of the element at that index.
+
+    Its result stands in its tuple's memory (`ViewLikeOpInterface`): a buffer
+    read out of a tuple is the buffer `tuple.make` put in, to bufferization's
+    analyses.
   }];
 
   let arguments = (ins ConcreteTuple:$tuple, IndexAttr:$index);
@@ -474,6 +481,8 @@ def GetOp : TupleOp<"get", [
     TupleType getTupleType() {
       return cast<TupleType>(getOperand().getType());
     }
+
+    ::mlir::Value getViewSource() { return getTuple(); }
   }];
 
   let builders = [
@@ -508,11 +517,16 @@ def LastOp : TupleOp<"last", [
 
 def MakeOp : TupleOp<"make", [
   Pure,
-  DeclareOpInterfaceMethods<InferTypeOpInterface, ["refineReturnTypes"]>
+  DeclareOpInterfaceMethods<InferTypeOpInterface, ["refineReturnTypes"]>,
+  DeclareOpInterfaceMethods<BufferViewFlowOpInterface>
 ]> {
   let summary = "Construct a tuple value";
   let description = [{
     Packs operands into a `tuple<...>`.
+
+    Each element flows into the result (`BufferViewFlowOpInterface`), whatever
+    its type: a buffer put into a tuple is one buffer with what `tuple.get`
+    reads back out of it, to bufferization's analyses.
   }];
 
   let arguments = (ins Variadic<AnyType>:$elements);
