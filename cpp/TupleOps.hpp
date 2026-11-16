@@ -5,6 +5,7 @@
 #include "TupleEnums.hpp"
 #include "TupleTypes.hpp"
 #include <mlir/Dialect/Bufferization/IR/BufferViewFlowOpInterface.h>
+#include <mlir/Dialect/Bufferization/IR/BufferizationTypeInterfaces.h>
 #include <mlir/Interfaces/ViewLikeInterface.h>
 #include <mlir/IR/BuiltinTypes.h>
 #include <mlir/IR/Dialect.h>

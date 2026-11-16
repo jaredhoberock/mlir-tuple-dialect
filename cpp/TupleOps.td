@@ -456,7 +456,7 @@ def FoldlOp : TupleOp<"foldl", [
 def GetOp : TupleOp<"get", [
   Pure,
   DeclareOpInterfaceMethods<InferTypeOpInterface, ["refineReturnTypes"]>,
-  ViewLikeOpInterface
+  DeclareOpInterfaceMethods<BufferViewFlowOpInterface, ["mayBeTerminalBuffer"]>
 ]> {
   let summary = "Extract an element from a tuple";
   let description = [{
@@ -464,9 +464,11 @@ def GetOp : TupleOp<"get", [
     `tuple`. The index must be an integer attribute, and the result type is
     the type of the element at that index.
 
-    Its result stands in its tuple's memory (`ViewLikeOpInterface`): a buffer
+    Its tuple flows into its result (`BufferViewFlowOpInterface`): a buffer
     read out of a tuple is the buffer `tuple.make` put in, to bufferization's
-    analyses.
+    analyses. Where the tuple is no buffer, its result may be where a buffer
+    begins: the tuple came from where the analyses do not see, such as a
+    function's argument or a call's result.
   }];
 
   let arguments = (ins ConcreteTuple:$tuple, IndexAttr:$index);
@@ -481,8 +483,6 @@ def GetOp : TupleOp<"get", [
     TupleType getTupleType() {
       return cast<TupleType>(getOperand().getType());
     }
-
-    ::mlir::Value getViewSource() { return getTuple(); }
   }];
 
   let builders = [

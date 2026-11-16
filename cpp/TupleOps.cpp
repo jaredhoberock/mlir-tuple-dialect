@@ -1743,6 +1743,18 @@ LogicalResult MakeOp::inferReturnTypes(
   return success();
 }
 
+/// The tuple stands in what `tuple.get` reads out of it.
+void GetOp::populateDependencies(
+    bufferization::RegisterDependenciesFn registerDependenciesFn) {
+  registerDependenciesFn(getTuple(), getResult());
+}
+
+/// A tuple that is no buffer has no origin the analyses follow, so what is
+/// read out of it may begin a buffer.
+bool GetOp::mayBeTerminalBuffer(Value) {
+  return !isa<bufferization::BufferLikeType>(getTuple().getType());
+}
+
 /// Each element stands in the tuple, so what `tuple.get` reads back is the
 /// element put in.
 void MakeOp::populateDependencies(
