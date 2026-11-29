@@ -74,7 +74,7 @@ void TupleDialect::initialize() {
   >();
 
   registerTypes();
-  registerTupleDataLayoutInterface(getContext());
+  registerTupleTypeInterfaces(getContext());
 
   addInterfaces<
     ConvertToLLVMInterface,

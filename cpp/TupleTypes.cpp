@@ -75,8 +75,14 @@ struct TupleDataLayout
 
 } // namespace
 
-void registerTupleDataLayoutInterface(MLIRContext* ctx) {
-  TupleType::attachInterface<TupleDataLayout>(*ctx);
+void registerTupleTypeInterfaces(MLIRContext* ctx) {
+  // Memory holds a tuple: it has the size and alignment of the struct it lowers
+  // to, which is never zero (the empty tuple lowers to i8), and upstream's
+  // memref lowering stores it as that struct. So a memref may have a tuple as
+  // its element. `MemRefElementTypeInterface` has no methods, so its own model
+  // is the whole statement.
+  TupleType::attachInterface<TupleDataLayout,
+                             MemRefElementTypeInterface::Model<TupleType>>(*ctx);
 }
 
 

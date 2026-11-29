@@ -43,9 +43,11 @@ inline bool isTupleLike(Type ty) {
   return false;
 }
 
-// Attaches the data-layout model for the builtin tuple type. Its size and
-// alignment answers match the LLVM literal struct the tuple lowers to, so any
-// data-layout query over tuple-typed IR agrees with the eventual lowering.
-void registerTupleDataLayoutInterface(MLIRContext* ctx);
+// Attaches the builtin tuple type's external interfaces: its data layout,
+// whose size and alignment answers match the LLVM literal struct the tuple
+// lowers to, so any data-layout query over tuple-typed IR agrees with the
+// eventual lowering; and its standing as a memref element, laid out as that
+// struct.
+void registerTupleTypeInterfaces(MLIRContext* ctx);
 
 } // end mlir::trait
