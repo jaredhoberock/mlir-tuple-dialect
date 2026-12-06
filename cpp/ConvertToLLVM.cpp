@@ -150,54 +150,6 @@ struct ConstantOpLowering : OpConversionPattern<ConstantOp> {
   }
 };
 
-struct ConvertAnyOpWithTupleTypes : public ConversionPattern {
-  ConvertAnyOpWithTupleTypes(const TypeConverter &tc, MLIRContext *ctx)
-      : ConversionPattern(tc, Pattern::MatchAnyOpTypeTag(), /*benefit=*/1,
-                          ctx) {}
-
-  /// Rebuilds non-tuple ops whose boundary mentions TupleType, preserving
-  /// attributes, properties, successors, and regions while converting types.
-  LogicalResult
-  matchAndRewrite(Operation *op, ArrayRef<Value> operands,
-                  ConversionPatternRewriter &rewriter) const override {
-    if (op->getDialect() && isa<TupleDialect>(op->getDialect()))
-      return failure();
-    if (!trait::opMentionsType<TupleType>(op))
-      return failure();
-    if (getTypeConverter()->isLegal(op))
-      return failure();
-
-    SmallVector<Type> newResultTypes;
-    if (failed(getTypeConverter()->convertTypes(op->getResultTypes(),
-                                                newResultTypes)))
-      return rewriter.notifyMatchFailure(op, "could not convert result types");
-
-    IRMapping mapper;
-    for (auto [oldOperand, newOperand] : llvm::zip(op->getOperands(), operands))
-      mapper.map(oldOperand, newOperand);
-
-    Operation *newOp = Operation::create(
-        op->getLoc(), op->getName(), newResultTypes, operands, op->getAttrs(),
-        op->getPropertiesStorage(), op->getSuccessors(), op->getNumRegions());
-    for (auto [oldResult, newResult] :
-         llvm::zip(op->getResults(), newOp->getResults()))
-      mapper.map(oldResult, newResult);
-
-    rewriter.insert(newOp);
-    for (auto [oldRegion, newRegion] :
-         llvm::zip(op->getRegions(), newOp->getRegions())) {
-      oldRegion.cloneInto(&newRegion, mapper);
-      if (failed(rewriter.convertRegionTypes(&newRegion, *getTypeConverter()))) {
-        rewriter.eraseOp(newOp);
-        return rewriter.notifyMatchFailure(op, "could not convert region types");
-      }
-    }
-
-    rewriter.replaceOp(op, newOp->getResults());
-    return success();
-  }
-};
-
 /// Adds only tuple-owned type conversions. TupleType lowers to an LLVM literal
 /// struct; other structural types are rebuilt only when they contain TupleType.
 /// This is the sole definition of the tuple->struct mapping. The data-layout
@@ -258,8 +210,7 @@ void populateTupleToLLVMConversionPatterns(LLVMTypeConverter& typeConverter, Rew
   patterns.add<
     ConstantOpLowering,
     GetOpLowering,
-    MakeOpLowering,
-    ConvertAnyOpWithTupleTypes
+    MakeOpLowering
   >(typeConverter, patterns.getContext());
 }
 
