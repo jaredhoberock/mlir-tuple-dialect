@@ -13,9 +13,17 @@ func.func @get_single_i32(%a : tuple<i32>) -> i32 {
 }
 
 // -----
+// A get is the struct's `extractvalue` and a make the `insertvalue` of each
+// element into an undefined struct.
 // CHECK-LABEL: llvm.func @get_pair_i32_f32
+// CHECK-SAME: (%[[A:.*]]: !llvm.struct<(i32, f32)>) -> !llvm.struct<(f32, i32)>
 // CHECK-NOT: builtin.unrealized_conversion_cast
-// CHECK: llvm.return
+// CHECK: %[[A0:.*]] = llvm.extractvalue %[[A]][0] : !llvm.struct<(i32, f32)>
+// CHECK: %[[A1:.*]] = llvm.extractvalue %[[A]][1] : !llvm.struct<(i32, f32)>
+// CHECK: %[[UNDEF:.*]] = llvm.mlir.undef : !llvm.struct<(f32, i32)>
+// CHECK: %[[T0:.*]] = llvm.insertvalue %[[A1]], %[[UNDEF]][0] : !llvm.struct<(f32, i32)>
+// CHECK: %[[T1:.*]] = llvm.insertvalue %[[A0]], %[[T0]][1] : !llvm.struct<(f32, i32)>
+// CHECK: llvm.return %[[T1]] : !llvm.struct<(f32, i32)>
 func.func @get_pair_i32_f32(%a : tuple<i32,f32>) -> tuple<f32,i32> {
   %a_0 = tuple.get %a, 0 : tuple<i32,f32> -> i32
   %a_1 = tuple.get %a, 1 : tuple<i32,f32> -> f32
