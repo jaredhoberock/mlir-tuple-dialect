@@ -6,10 +6,7 @@
 #include <StructuralTypeConversion.hpp>
 #include <TraitTypes.hpp>
 #include <mlir/Conversion/LLVMCommon/TypeConverter.h>
-#include <mlir/Dialect/Func/Transforms/FuncConversions.h>
 #include <mlir/Dialect/LLVMIR/LLVMDialect.h>
-#include <mlir/Dialect/SCF/Transforms/Patterns.h>
-#include <mlir/Interfaces/FunctionInterfaces.h>
 #include <mlir/Transforms/DialectConversion.h>
 
 namespace mlir::tuple {
@@ -212,54 +209,6 @@ void populateTupleToLLVMConversionPatterns(LLVMTypeConverter& typeConverter, Rew
     GetOpLowering,
     MakeOpLowering
   >(typeConverter, patterns.getContext());
-}
-
-void ConvertTupleToLLVMPass::getDependentDialects(
-    DialectRegistry &registry) const {
-  registry.insert<LLVM::LLVMDialect, scf::SCFDialect>();
-}
-
-void ConvertTupleToLLVMPass::runOnOperation() {
-  MLIRContext *ctx = &getContext();
-  LLVMTypeConverter typeConverter(ctx);
-
-  // The standalone pass only owns tuple conversion, so foreign/unrelated types
-  // remain legal here. The reusable hook must not install this fallback.
-  typeConverter.addConversion([](Type type) { return type; });
-  RewritePatternSet patterns(ctx);
-  ConversionTarget target(*ctx);
-
-  populateTupleToLLVMConversionPatterns(typeConverter, patterns);
-
-  target.addIllegalDialect<TupleDialect>();
-  target.addLegalDialect<LLVM::LLVMDialect>();
-
-  auto opIsTupleLegal = [&](Operation *op) {
-    if (!trait::opMentionsType<TupleType>(op))
-      return true;
-
-    if (auto funcOp = dyn_cast<FunctionOpInterface>(op))
-      if (auto type = dyn_cast<FunctionType>(funcOp.getFunctionType()))
-        return typeConverter.isSignatureLegal(type);
-
-    return typeConverter.isLegal(op);
-  };
-
-  target.markUnknownOpDynamicallyLegal(opIsTupleLegal);
-
-  scf::populateSCFStructuralTypeConversionsAndLegality(typeConverter,
-                                                       patterns, target);
-  populateAnyFunctionOpInterfaceTypeConversionPattern(patterns, typeConverter);
-  populateCallOpTypeConversionPattern(patterns, typeConverter);
-  populateReturnOpTypeConversionPattern(patterns, typeConverter);
-
-  if (failed(applyPartialConversion(getOperation(), target,
-                                    std::move(patterns))))
-    signalPassFailure();
-}
-
-std::unique_ptr<Pass> createConvertTupleToLLVMPass() {
-  return std::make_unique<ConvertTupleToLLVMPass>();
 }
 
 } // end mlir::tuple
