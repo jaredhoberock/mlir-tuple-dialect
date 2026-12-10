@@ -39,7 +39,7 @@ checksum = "2261d10cca569e4643e526d8dc2e62e433cc8aba21ab764233731f8d369bf394"
 [[package]]
 name = "build-support"
 version = "0.1.0"
-source = "git+ssh://git@github.com/jaredhoberock/mlir-lowering-driver.git#1f59823372e04abede17e0da2e8ec2e5be750f6c"
+source = "git+ssh://git@github.com/jaredhoberock/mlir-lowering-driver.git#210206f7eec1e8713daf4e7d32e997e566d390bb"
 dependencies = [
  "serde_json",
 ]
@@ -220,7 +220,7 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 [[package]]
 name = "mlir-lowering-driver"
 version = "0.1.0"
-source = "git+ssh://git@github.com/jaredhoberock/mlir-lowering-driver.git#1f59823372e04abede17e0da2e8ec2e5be750f6c"
+source = "git+ssh://git@github.com/jaredhoberock/mlir-lowering-driver.git#210206f7eec1e8713daf4e7d32e997e566d390bb"
 dependencies = [
  "build-support",
  "melior",
