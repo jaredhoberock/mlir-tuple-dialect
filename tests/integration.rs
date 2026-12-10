@@ -19,7 +19,7 @@ use tuple_dialect as tuple;
 
 fn append_partial_eq_trait<'c>(
     block: &Block<'c>,
-    loc: Location<'c>
+    context: &'c Context
 ) {
     let source = r#"
     trait.trait private @PartialEq(!trait.claim<@PartialEq[!trait.poly<0>,!trait.poly<1>]>) members [@PartialEq.eq, @PartialEq.ne]
@@ -32,13 +32,13 @@ fn append_partial_eq_trait<'c>(
     }
     "#;
 
-    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_eq_trait.mlir", block.to_raw()) };
+    let parsed = unsafe { lowering_driver::parse_unverified_into(context.to_raw(), source, "partial_eq_trait.mlir", block.to_raw()) };
     assert!(parsed, "the trait.trait parses");
 }
 
 fn append_partial_ord_trait<'c>(
     block: &Block<'c>,
-    loc: Location<'c>
+    context: &'c Context
 ) {
     let source = r#"
     trait.trait private @PartialOrd(!trait.claim<@PartialOrd[!trait.poly<0>, !trait.poly<1>]>) members [@PartialOrd.lt, @PartialOrd.le, @PartialOrd.gt, @PartialOrd.ge]
@@ -48,13 +48,13 @@ fn append_partial_ord_trait<'c>(
     func.func private @PartialOrd.ge(!trait.claim<@PartialOrd[!trait.poly<0>, !trait.poly<1>]>, !trait.poly<0>, !trait.poly<1>) -> i1
     "#;
 
-    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_ord_trait.mlir", block.to_raw()) };
+    let parsed = unsafe { lowering_driver::parse_unverified_into(context.to_raw(), source, "partial_ord_trait.mlir", block.to_raw()) };
     assert!(parsed, "the trait.trait parses");
 }
 
 fn append_partial_eq_i32_impl<'c>(
     block: &Block<'c>,
-    loc: Location<'c>,
+    context: &'c Context,
 ) {
     let source = r#"
     trait.impl private @PartialEq_i32(%claim: !trait.claim<@PartialEq[i32,i32]>) members [@PartialEq.eq -> @PartialEq_i32.eq] {
@@ -65,13 +65,13 @@ fn append_partial_eq_i32_impl<'c>(
     }
     "#;
 
-    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_eq_i32_impl.mlir", block.to_raw()) };
+    let parsed = unsafe { lowering_driver::parse_unverified_into(context.to_raw(), source, "partial_eq_i32_impl.mlir", block.to_raw()) };
     assert!(parsed, "the trait.impl parses");
 }
 
 fn append_partial_ord_i32_impl<'c>(
     block: &Block<'c>,
-    loc: Location<'c>,
+    context: &'c Context,
 ) {
     let source = r#"
     trait.impl private @PartialOrd_i32(%claim: !trait.claim<@PartialOrd[i32,i32]>) members [@PartialOrd.lt -> @PartialOrd_i32.lt, @PartialOrd.le -> @PartialOrd_i32.le, @PartialOrd.gt -> @PartialOrd_i32.gt, @PartialOrd.ge -> @PartialOrd_i32.ge] {
@@ -94,7 +94,7 @@ fn append_partial_ord_i32_impl<'c>(
     }
     "#;
 
-    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_ord_i32_impl.mlir", block.to_raw()) };
+    let parsed = unsafe { lowering_driver::parse_unverified_into(context.to_raw(), source, "partial_ord_i32_impl.mlir", block.to_raw()) };
     assert!(parsed, "the trait.impl parses");
 }
 
@@ -180,7 +180,7 @@ fn build_test1_func<'c>(
 
 fn append_test2_func<'c>(
     block: &Block<'c>,
-    loc: Location<'c>,
+    context: &'c Context,
 ) {
     // this function applies tuple.cmp on a & b
     // for each different predicate
@@ -225,7 +225,7 @@ fn append_test2_func<'c>(
     }
     "#;
 
-    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "test2_func.mlir", block.to_raw()) };
+    let parsed = unsafe { lowering_driver::parse_unverified_into(context.to_raw(), source, "test2_func.mlir", block.to_raw()) };
     assert!(parsed, "the func.func parses");
 }
 
@@ -250,16 +250,16 @@ fn test_tuple_jit() {
     let mut module = Module::new(loc);
 
     // build trait prelude
-    append_partial_eq_trait(&module.body(), loc);
-    append_partial_eq_i32_impl(&module.body(), loc);
-    append_partial_ord_trait(&module.body(), loc);
-    append_partial_ord_i32_impl(&module.body(), loc);
+    append_partial_eq_trait(&module.body(), &context);
+    append_partial_eq_i32_impl(&module.body(), &context);
+    append_partial_ord_trait(&module.body(), &context);
+    append_partial_ord_i32_impl(&module.body(), &context);
 
     // build two functions @test1 and @test2
     module.body().append_operation(
         build_test1_func(&context, loc)
     );
-    append_test2_func(&module.body(), loc);
+    append_test2_func(&module.body(), &context);
 
     assert!(module.as_operation().verify(), "MLIR module verification failed");
 
