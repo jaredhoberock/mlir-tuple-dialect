@@ -19,4 +19,3 @@ path = "src/lib.rs"
 
 [dev-dependencies]
 build-support = { git = "ssh://git@github.com/jaredhoberock/mlir-lowering-driver.git", package = "build-support" }
-inline_dialect = { git = "ssh://git@github.com/jaredhoberock/mlir-inline-dialect.git", package = "mlir-inline-dialect" }

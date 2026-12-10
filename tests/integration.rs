@@ -11,13 +11,11 @@ use melior::{
         operation::{OperationLike, OperationMutLike},
         Block, BlockLike, Location, Module, Operation, Region, RegionLike,
     },
-    StringRef,
     pass::{self, PassManager},
     utility::{register_all_dialects},
 };
 use trait_dialect as trait_;
 use tuple_dialect as tuple;
-use inline_dialect as inline;
 
 fn append_partial_eq_trait<'c>(
     block: &Block<'c>,
@@ -34,15 +32,8 @@ fn append_partial_eq_trait<'c>(
     }
     "#;
 
-    inline::parse_source_into_block(
-        loc,
-        &[],
-        &[],
-        &[],
-        StringRef::new(source),
-        block,
-        true,
-    ).expect("valid trait.trait");
+    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_eq_trait.mlir", block.to_raw()) };
+    assert!(parsed, "the trait.trait parses");
 }
 
 fn append_partial_ord_trait<'c>(
@@ -57,15 +48,8 @@ fn append_partial_ord_trait<'c>(
     func.func private @PartialOrd.ge(!trait.claim<@PartialOrd[!trait.poly<0>, !trait.poly<1>]>, !trait.poly<0>, !trait.poly<1>) -> i1
     "#;
 
-    inline::parse_source_into_block(
-        loc,
-        &[],
-        &[],
-        &[],
-        StringRef::new(source),
-        block,
-        true,
-    ).expect("valid trait.trait");
+    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_ord_trait.mlir", block.to_raw()) };
+    assert!(parsed, "the trait.trait parses");
 }
 
 fn append_partial_eq_i32_impl<'c>(
@@ -81,15 +65,8 @@ fn append_partial_eq_i32_impl<'c>(
     }
     "#;
 
-    inline::parse_source_into_block(
-        loc,
-        &[],
-        &[],
-        &[],
-        StringRef::new(source),
-        block,
-        true,
-    ).expect("valid trait.impl");
+    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_eq_i32_impl.mlir", block.to_raw()) };
+    assert!(parsed, "the trait.impl parses");
 }
 
 fn append_partial_ord_i32_impl<'c>(
@@ -117,15 +94,8 @@ fn append_partial_ord_i32_impl<'c>(
     }
     "#;
 
-    inline::parse_source_into_block(
-        loc,
-        &[],
-        &[],
-        &[],
-        StringRef::new(source),
-        block,
-        true,
-    ).expect("valid trait.impl");
+    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "partial_ord_i32_impl.mlir", block.to_raw()) };
+    assert!(parsed, "the trait.impl parses");
 }
 
 fn build_test1_func<'c>(
@@ -255,15 +225,8 @@ fn append_test2_func<'c>(
     }
     "#;
 
-    inline::parse_source_into_block(
-        loc,
-        &[],
-        &[],
-        &[],
-        StringRef::new(source),
-        block,
-        true,
-    ).expect("valid func.func");
+    let parsed = unsafe { lowering_driver::parse_unverified_into(loc.context().to_ref().to_raw(), source, "test2_func.mlir", block.to_raw()) };
+    assert!(parsed, "the func.func parses");
 }
 
 #[repr(C, align(16))]
@@ -278,7 +241,6 @@ fn test_tuple_jit() {
     let context = Context::new();
     context.append_dialect_registry(&registry);
     tuple::register(&context);
-    inline::register(&context);
 
     // make all the dialects available
     context.load_all_available_dialects();

@@ -19,7 +19,6 @@ licensing as noted below. This file is provided for informational purposes only.
 
 | Crate | License |
 |-------|---------|
-| mlir-inline-dialect | Apache-2.0 |
 | mlir-trait-dialect | Apache-2.0 |
 
 ---
